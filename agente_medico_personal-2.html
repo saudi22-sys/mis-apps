@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#ffffff">
+<title>Mi Agente Médico</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  :root {
+    --blue: #185FA5; --blue-light: #E6F1FB; --blue-mid: #85B7EB;
+    --red: #A32D2D; --red-light: #FCEBEB; --red-mid: #F09595;
+    --green: #27500A; --green-light: #EAF3DE;
+    --amber: #633806; --amber-light: #FAEEDA;
+    --gray: #5F5E5A; --gray-light: #F1EFE8;
+    --text: #2C2C2A; --text2: #888780; --border: rgba(0,0,0,0.12);
+    --bg: #ffffff; --bg2: #F8F8F6;
+    --radius: 12px; --radius-sm: 8px;
+  }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #F0EEE8; color: var(--text); min-height: 100vh; }
+  
+  /* Header */
+  .header { background: white; padding: 16px 16px 0; border-bottom: 0.5px solid var(--border); position: sticky; top: 0; z-index: 100; }
+  .header-top { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+  .header-icon { width: 38px; height: 38px; border-radius: 50%; background: var(--blue-light); display: flex; align-items: center; justify-content: center; font-size: 20px; flex-shrink: 0; }
+  .header-title { font-size: 15px; font-weight: 600; color: var(--text); }
+  .header-sub { font-size: 11px; color: var(--text2); }
+  .badge-active { margin-left: auto; background: var(--green-light); color: var(--green); font-size: 11px; padding: 3px 10px; border-radius: 99px; font-weight: 500; }
+
+  /* Nav */
+  .nav { display: flex; gap: 0; overflow-x: auto; scrollbar-width: none; }
+  .nav::-webkit-scrollbar { display: none; }
+  .nav-btn { flex: 1; min-width: 70px; padding: 10px 4px 12px; border: none; background: transparent; font-size: 11px; color: var(--text2); cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 3px; border-bottom: 2px solid transparent; transition: all 0.2s; white-space: nowrap; font-family: inherit; }
+  .nav-btn .ico { font-size: 18px; }
+  .nav-btn.active { color: var(--blue); border-bottom-color: var(--blue); font-weight: 500; }
+
+  /* Content */
+  .content { padding: 16px; }
+  .section { display: none; }
+  .section.active { display: block; }
+
+  /* Cards */
+  .card { background: white; border-radius: var(--radius); padding: 16px; margin-bottom: 12px; border: 0.5px solid var(--border); }
+  .card-title { font-size: 14px; font-weight: 600; color: var(--text); margin-bottom: 14px; }
+
+  /* Form elements */
+  label { font-size: 12px; color: var(--text2); display: block; margin-bottom: 5px; }
+  input[type=text], input[type=number], textarea, select {
+    width: 100%; padding: 10px 12px; border: 0.5px solid var(--border);
+    border-radius: var(--radius-sm); font-size: 14px; font-family: inherit;
+    color: var(--text); background: var(--bg2); outline: none;
+    transition: border-color 0.2s;
+  }
+  input:focus, textarea:focus, select:focus { border-color: var(--blue-mid); background: white; }
+  textarea { resize: vertical; }
+  .field { margin-bottom: 12px; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+  /* Buttons */
+  .btn { width: 100%; padding: 13px; border: 0.5px solid var(--border); border-radius: var(--radius-sm); background: white; font-size: 14px; font-weight: 500; color: var(--text); cursor: pointer; font-family: inherit; transition: all 0.15s; display: flex; align-items: center; justify-content: center; gap: 6px; }
+  .btn:active { transform: scale(0.98); background: var(--bg2); }
+  .btn-primary { background: var(--blue-light); border-color: var(--blue-mid); color: var(--blue); }
+  .btn-danger { background: var(--red-light); border-color: var(--red-mid); color: var(--red); }
+  .btn-sm { width: auto; padding: 6px 12px; font-size: 12px; }
+
+  /* Pills */
+  .pill-grid { display: flex; flex-wrap: wrap; gap: 7px; }
+  .pill { padding: 7px 13px; border: 0.5px solid var(--border); border-radius: 99px; font-size: 13px; cursor: pointer; background: var(--bg2); color: var(--text); transition: all 0.15s; user-select: none; }
+  .pill:active { transform: scale(0.96); }
+  .pill.sel { background: var(--blue-light); border-color: var(--blue-mid); color: var(--blue); font-weight: 500; }
+  .pill.emg { background: var(--red-light); border-color: var(--red-mid); color: var(--red); }
+  .pill.emg.sel { background: #F7C1C1; border-color: var(--red); font-weight: 500; }
+
+  /* Severity */
+  .sev-row { display: flex; align-items: center; gap: 10px; }
+  .sev-dots { display: flex; gap: 8px; }
+  .sev-dot { width: 28px; height: 28px; border-radius: 50%; border: 0.5px solid var(--border); background: var(--bg2); cursor: pointer; transition: all 0.15s; }
+  .sev-dot.s1 { background: #EAF3DE; border-color: #639922; }
+  .sev-dot.s2 { background: #FAEEDA; border-color: #BA7517; }
+  .sev-dot.s3 { background: #FAECE7; border-color: #D85A30; }
+  .sev-dot.s4 { background: #FCEBEB; border-color: #E24B4A; }
+  .sev-dot.s5 { background: #F7C1C1; border-color: #A32D2D; }
+  .sev-lbl { font-size: 13px; color: var(--text2); }
+
+  /* Med items */
+  .med-item { display: flex; align-items: flex-start; gap: 10px; padding: 12px 0; border-bottom: 0.5px solid var(--border); }
+  .med-item:last-child { border-bottom: none; }
+  .med-ico { width: 36px; height: 36px; border-radius: var(--radius-sm); background: var(--blue-light); display: flex; align-items: center; justify-content: center; font-size: 18px; flex-shrink: 0; }
+  .med-name { font-size: 14px; font-weight: 500; color: var(--text); }
+  .med-sub { font-size: 12px; color: var(--text2); margin-top: 2px; line-height: 1.4; }
+  .med-del { margin-left: auto; background: none; border: none; font-size: 18px; cursor: pointer; color: var(--text2); padding: 2px 6px; flex-shrink: 0; }
+
+  /* AI response */
+  .ai-box { background: var(--blue-light); border-left: 3px solid var(--blue-mid); border-radius: var(--radius-sm); padding: 14px; font-size: 13px; line-height: 1.7; color: var(--text); margin-top: 12px; }
+  .ai-box.emg-box { background: var(--red-light); border-left-color: var(--red-mid); }
+  .ai-loading { color: var(--text2); font-style: italic; }
+
+  /* Emergency section */
+  .emg-banner { background: var(--red-light); border: 0.5px solid var(--red-mid); border-radius: var(--radius); padding: 14px; margin-bottom: 12px; }
+  .emg-title { font-size: 15px; font-weight: 600; color: var(--red); margin-bottom: 4px; }
+  .emg-sub { font-size: 12px; color: #A32D2D; }
+
+  /* Report */
+  .report-text { background: var(--bg2); border-radius: var(--radius-sm); padding: 14px; font-size: 12px; line-height: 1.8; color: var(--text); white-space: pre-wrap; word-break: break-word; }
+  .copy-row { display: flex; justify-content: flex-end; margin-top: 10px; }
+
+  /* Spinner */
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .spin { display: inline-block; animation: spin 0.8s linear infinite; }
+
+  /* Empty state */
+  .empty { text-align: center; padding: 32px 16px; color: var(--text2); font-size: 13px; }
+  .empty-ico { font-size: 32px; margin-bottom: 8px; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-top">
+    <div class="header-icon">🫀</div>
+    <div>
+      <div class="header-title">Mi Agente Médico</div>
+      <div class="header-sub">My Personal Health Agent</div>
+    </div>
+    <div class="badge-active">● Activo</div>
+  </div>
+  <nav class="nav">
+    <button class="nav-btn active" onclick="tab('sintomas',this)">
+      <span class="ico">🩺</span>Síntomas
+    </button>
+    <button class="nav-btn" onclick="tab('medicamentos',this)">
+      <span class="ico">💊</span>Medicamentos
+    </button>
+    <button class="nav-btn" onclick="tab('reporte',this)">
+      <span class="ico">📋</span>Reporte
+    </button>
+    <button class="nav-btn" onclick="tab('emergencia',this)">
+      <span class="ico">🚨</span>Emergencia
+    </button>
+  </nav>
+</div>
+
+<div class="content">
+
+  <!-- SÍNTOMAS -->
+  <div id="s-sintomas" class="section active">
+    <div class="card">
+      <div class="card-title">¿Cómo te sientes hoy?</div>
+      <label>Síntomas frecuentes — toca para seleccionar</label>
+      <div class="pill-grid" id="sym-pills" style="margin-bottom:14px;">
+        <span class="pill" onclick="togPill(this)">Dolor de cabeza</span>
+        <span class="pill" onclick="togPill(this)">Mareo</span>
+        <span class="pill" onclick="togPill(this)">Náusea</span>
+        <span class="pill" onclick="togPill(this)">Fatiga</span>
+        <span class="pill" onclick="togPill(this)">Dolor de pecho</span>
+        <span class="pill" onclick="togPill(this)">Falta de aire</span>
+        <span class="pill" onclick="togPill(this)">Dolor abdominal</span>
+        <span class="pill" onclick="togPill(this)">Palpitaciones</span>
+        <span class="pill" onclick="togPill(this)">Fiebre</span>
+        <span class="pill" onclick="togPill(this)">Insomnio</span>
+        <span class="pill" onclick="togPill(this)">Ansiedad</span>
+        <span class="pill" onclick="togPill(this)">Dolor muscular</span>
+        <span class="pill" onclick="togPill(this)">Visión borrosa</span>
+        <span class="pill" onclick="togPill(this)">Hormigueo</span>
+      </div>
+
+      <div class="field">
+        <label>Síntoma personalizado</label>
+        <div style="display:flex;gap:8px;">
+          <input type="text" id="cust-sym" placeholder="Ej: ardor al orinar" style="flex:1;" />
+          <button class="btn btn-sm" onclick="addCustSym()" style="flex-shrink:0;">+ Agregar</button>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>Severidad</label>
+        <div class="sev-row">
+          <div class="sev-dots" id="sev-dots">
+            <div class="sev-dot" onclick="setSev(1)" title="Leve"></div>
+            <div class="sev-dot" onclick="setSev(2)" title="Moderado"></div>
+            <div class="sev-dot" onclick="setSev(3)" title="Significativo"></div>
+            <div class="sev-dot" onclick="setSev(4)" title="Fuerte"></div>
+            <div class="sev-dot" onclick="setSev(5)" title="Severo"></div>
+          </div>
+          <span class="sev-lbl" id="sev-lbl">Selecciona</span>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>Notas adicionales (¿cuándo empezó? ¿qué lo empeora?)</label>
+        <textarea id="sym-notes" rows="3" placeholder="Opcional..."></textarea>
+      </div>
+
+      <button class="btn btn-primary" onclick="analyzeSyms()">
+        🤖 Analizar síntomas con IA
+      </button>
+    </div>
+    <div id="sym-result"></div>
+  </div>
+
+  <!-- MEDICAMENTOS -->
+  <div id="s-medicamentos" class="section">
+    <div class="card">
+      <div class="card-title">Agregar medicamento</div>
+      <div class="grid2">
+        <div class="field">
+          <label>Nombre del medicamento</label>
+          <input type="text" id="mn" placeholder="Ej: Metformina" />
+        </div>
+        <div class="field">
+          <label>Dosis</label>
+          <input type="text" id="md" placeholder="Ej: 500mg" />
+        </div>
+      </div>
+      <div class="field">
+        <label>Frecuencia</label>
+        <select id="mf">
+          <option>1 vez al día</option>
+          <option>2 veces al día</option>
+          <option>3 veces al día</option>
+          <option>Cada 8 horas</option>
+          <option>Cada 12 horas</option>
+          <option>Solo cuando sea necesario</option>
+        </select>
+      </div>
+      <div class="grid2">
+        <div class="field">
+          <label>Médico que lo recetó</label>
+          <input type="text" id="mdr" placeholder="Ej: Dr. García" />
+        </div>
+        <div class="field">
+          <label>Para tratar</label>
+          <input type="text" id="mc" placeholder="Ej: Diabetes" />
+        </div>
+      </div>
+      <button class="btn" onclick="addMed()">+ Guardar medicamento</button>
+    </div>
+
+    <div id="med-list"></div>
+
+    <div class="card" id="med-q-card" style="display:none;">
+      <div class="card-title">Pregunta a tu agente</div>
+      <div class="field">
+        <textarea id="med-q" rows="3" placeholder="Ej: ¿Para qué sirve cada uno de mis medicamentos? ¿Puedo tomar ibuprofeno?"></textarea>
+      </div>
+      <button class="btn btn-primary" onclick="queryMeds()">🤖 Preguntar al agente</button>
+      <div id="med-q-result"></div>
+    </div>
+  </div>
+
+  <!-- REPORTE -->
+  <div id="s-reporte" class="section">
+    <div class="card">
+      <div class="card-title">Generar reporte para tu médico</div>
+      <div class="field">
+        <label>Tu nombre completo</label>
+        <input type="text" id="rn" placeholder="Nombre completo" />
+      </div>
+      <div class="grid2">
+        <div class="field">
+          <label>Edad</label>
+          <input type="number" id="ra" placeholder="Ej: 45" />
+        </div>
+        <div class="field">
+          <label>Idioma del reporte</label>
+          <select id="rl">
+            <option value="es">Español</option>
+            <option value="en">English</option>
+          </select>
+        </div>
+      </div>
+      <div class="field">
+        <label>Motivo de la consulta de hoy</label>
+        <textarea id="rr" rows="3" placeholder="¿Por qué vas al médico?"></textarea>
+      </div>
+      <button class="btn btn-primary" onclick="genReport()">📋 Generar reporte médico</button>
+    </div>
+    <div id="rep-result"></div>
+  </div>
+
+  <!-- EMERGENCIA -->
+  <div id="s-emergencia" class="section">
+    <div class="emg-banner">
+      <div class="emg-title">🚨 Modo emergencia</div>
+      <div class="emg-sub">Genera una tarjeta inmediata para el personal médico. Úsala cuando no puedas hablar.</div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">¿Qué está pasando ahora?</div>
+      <label style="margin-bottom:10px;">Toca tu síntoma principal</label>
+      <div class="pill-grid" style="margin-bottom:14px;">
+        <span class="pill emg" onclick="selEmg(this,'Dolor de pecho intenso')">💔 Dolor de pecho</span>
+        <span class="pill emg" onclick="selEmg(this,'Dificultad para respirar')">😮‍💨 No puedo respirar</span>
+        <span class="pill emg" onclick="selEmg(this,'Pérdida del conocimiento o desmayo')">😵 Me desmayé</span>
+        <span class="pill emg" onclick="selEmg(this,'Convulsiones')">⚡ Convulsiones</span>
+        <span class="pill emg" onclick="selEmg(this,'Dolor severo incontrolable')">😣 Dolor severo</span>
+        <span class="pill emg" onclick="selEmg(this,'Reacción alérgica grave')">🤧 Alergia grave</span>
+        <span class="pill emg" onclick="selEmg(this,'Presión arterial muy alta')">🩺 Presión muy alta</span>
+        <span class="pill emg" onclick="selEmg(this,'Nivel de glucosa muy alto o muy bajo')">🩸 Glucosa crítica</span>
+        <span class="pill emg" onclick="selEmg(this,'Sangrado incontrolable')">🩹 Sangrado fuerte</span>
+      </div>
+      <div class="field">
+        <label>Detalle adicional (si puedes)</label>
+        <input type="text" id="emg-extra" placeholder="Ej: desde hace 10 minutos, soy diabético..." />
+      </div>
+      <button class="btn btn-danger" onclick="genEmg()">🚨 Generar tarjeta de emergencia ahora</button>
+    </div>
+    <div id="emg-result"></div>
+  </div>
+
+</div>
+
+<script>
+let meds = [], selSyms = [], sev = 0, emgSym = '';
+
+function tab(id, btn) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('s-'+id).classList.add('active');
+  btn.classList.add('active');
+}
+
+function togPill(el) {
+  el.classList.toggle('sel');
+  const t = el.textContent.trim();
+  selSyms = el.classList.contains('sel')
+    ? [...selSyms, t]
+    : selSyms.filter(s => s !== t);
+}
+
+function addCustSym() {
+  const v = document.getElementById('cust-sym').value.trim();
+  if (!v) return;
+  const p = document.createElement('span');
+  p.className = 'pill sel';
+  p.textContent = v;
+  p.onclick = function() { togPill(this); };
+  document.getElementById('sym-pills').appendChild(p);
+  selSyms.push(v);
+  document.getElementById('cust-sym').value = '';
+}
+
+function setSev(n) {
+  sev = n;
+  const lbls = ['','Leve','Moderado','Significativo','Fuerte','Severo'];
+  document.getElementById('sev-lbl').textContent = lbls[n];
+  document.querySelectorAll('.sev-dot').forEach((d,i) => {
+    d.className = 'sev-dot' + (i < n ? ' s'+(i+1) : '');
+  });
+}
+
+function addMed() {
+  const n = document.getElementById('mn').value.trim();
+  if (!n) { alert('Ingresa el nombre del medicamento'); return; }
+  meds.push({
+    name: n,
+    dose: document.getElementById('md').value.trim(),
+    freq: document.getElementById('mf').value,
+    doctor: document.getElementById('mdr').value.trim(),
+    cond: document.getElementById('mc').value.trim()
+  });
+  ['mn','md','mdr','mc'].forEach(id => document.getElementById(id).value = '');
+  renderMeds();
+}
+
+function removeMed(i) {
+  meds.splice(i,1);
+  renderMeds();
+}
+
+function renderMeds() {
+  const el = document.getElementById('med-list');
+  const qcard = document.getElementById('med-q-card');
+  if (!meds.length) { el.innerHTML = ''; qcard.style.display='none'; return; }
+  qcard.style.display = 'block';
+  el.innerHTML = `<div class="card">
+    <div class="card-title">Mis medicamentos (${meds.length})</div>` +
+    meds.map((m,i) => `
+      <div class="med-item">
+        <div class="med-ico">💊</div>
+        <div style="flex:1;">
+          <div class="med-name">${m.name}${m.dose?' — '+m.dose:''}</div>
+          <div class="med-sub">${m.freq}${m.cond?' · '+m.cond:''}${m.doctor?' · '+m.doctor:''}</div>
+        </div>
+        <button class="med-del" onclick="removeMed(${i})">🗑</button>
+      </div>`).join('') + '</div>';
+}
+
+function selEmg(el, val) {
+  document.querySelectorAll('#s-emergencia .pill.emg').forEach(p => p.classList.remove('sel'));
+  el.classList.add('sel');
+  emgSym = val;
+}
+
+async function callAI(prompt, el, isEmg) {
+  el.innerHTML = `<div class="ai-box${isEmg?' emg-box':''}"><span class="spin">⟳</span> Consultando a tu agente...</div>`;
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1000,
+        messages: [{ role: 'user', content: prompt }]
+      })
+    });
+    const data = await res.json();
+    const text = data.content.map(b => b.text||'').join('');
+    el.innerHTML = `<div class="ai-box${isEmg?' emg-box':''}">` + text.replace(/\n/g,'<br>') + '</div>';
+  } catch(e) {
+    el.innerHTML = `<div class="ai-box" style="color:var(--red);">Error de conexión. Verifica tu internet e intenta de nuevo.</div>`;
+  }
+}
+
+function analyzeSyms() {
+  const syms = selSyms.join(', ') || 'No especificados';
+  const sevLbl = ['','Leve (1/5)','Moderado (2/5)','Significativo (3/5)','Fuerte (4/5)','Severo (5/5)'][sev] || 'No evaluado';
+  const notes = document.getElementById('sym-notes').value;
+  const medList = meds.map(m=>`${m.name} ${m.dose}`).join(', ') || 'Ninguno registrado';
+  const prompt = `Eres un asistente médico personal de confianza. El paciente reporta lo siguiente:
+
+Síntomas: ${syms}
+Severidad: ${sevLbl}
+Notas: ${notes || 'Ninguna'}
+Medicamentos actuales: ${medList}
+
+Por favor:
+1. Explica brevemente qué podrían indicar estos síntomas
+2. Indica si algún medicamento podría relacionarse con ellos
+3. Recomienda si debe buscar atención médica urgente, pronto, o puede esperar
+4. Da 2-3 consejos prácticos para manejar en casa si aplica
+
+Responde en español, de forma clara, empática y sin tecnicismos innecesarios. 
+Al final recuerda que esto es orientación general y no reemplaza al médico.`;
+
+  const el = document.getElementById('sym-result');
+  el.innerHTML = '';
+  callAI(prompt, el, false);
+}
+
+function queryMeds() {
+  const q = document.getElementById('med-q').value.trim();
+  if (!q) return;
+  const medList = meds.map(m =>
+    `- ${m.name} ${m.dose}, ${m.freq}, recetado por ${m.doctor||'médico'}, para: ${m.cond||'no especificado'}`
+  ).join('\n');
+  const prompt = `Eres un asistente médico personal. El paciente tiene estos medicamentos:
+
+${medList}
+
+Pregunta: ${q}
+
+Responde en español de forma clara y segura. Si hay riesgo de interacciones o contraindicaciones, indícalo claramente. Recomienda siempre consultar al médico para decisiones importantes.`;
+
+  const el = document.getElementById('med-q-result');
+  el.innerHTML = '';
+  callAI(prompt, el, false);
+}
+
+function genReport() {
+  const name = document.getElementById('rn').value || 'Paciente';
+  const age = document.getElementById('ra').value || 'No especificada';
+  const lang = document.getElementById('rl').value;
+  const reason = document.getElementById('rr').value || 'Consulta de seguimiento';
+  const syms = selSyms.join(', ') || 'No reportados';
+  const sevLbl = ['','1/5 Leve','2/5 Moderado','3/5 Significativo','4/5 Fuerte','5/5 Severo'][sev] || 'No evaluado';
+  const notes = document.getElementById('sym-notes').value || '';
+  const medList = meds.length
+    ? meds.map(m=>`- ${m.name} ${m.dose}, ${m.freq}, para ${m.cond||'no especificado'}, recetado por ${m.doctor||'médico'}`).join('\n')
+    : 'Ninguno registrado';
+
+  const prompt = `Genera un reporte médico profesional y bien estructurado para presentar al médico.
+
+Paciente: ${name}, ${age} años
+Motivo de consulta: ${reason}
+Síntomas actuales: ${syms}
+Severidad: ${sevLbl}
+Notas: ${notes}
+Medicamentos:
+${medList}
+
+Estructura el reporte con estas secciones:
+1. Datos del paciente
+2. Motivo de consulta
+3. Síntomas actuales y severidad
+4. Medicamentos en uso
+5. Puntos clave para el médico
+
+${lang === 'en' ? 'Write the report in English.' : 'Redacta el reporte en español.'}
+Incluye la fecha de hoy. Formato claro y profesional, listo para mostrar al médico.`;
+
+  const el = document.getElementById('rep-result');
+  el.innerHTML = `<div class="card"><div class="ai-box"><span class="spin">⟳</span> Generando reporte...</div></div>`;
+  fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ model: 'claude-sonnet-4-20250514', max_tokens: 1000, messages: [{ role: 'user', content: prompt }] })
+  }).then(r=>r.json()).then(data => {
+    const text = data.content.map(b=>b.text||'').join('');
+    el.innerHTML = `<div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+        <span class="card-title" style="margin-bottom:0;">Reporte generado</span>
+        <button class="btn btn-sm" onclick="copyTxt('rep-txt')">📋 Copiar</button>
+      </div>
+      <div class="report-text" id="rep-txt">${text}</div>
+    </div>`;
+  }).catch(() => {
+    el.innerHTML = '<div class="card"><div style="color:var(--red);font-size:13px;">Error al generar. Intenta de nuevo.</div></div>';
+  });
+}
+
+function genEmg() {
+  const sym = emgSym || 'Emergencia médica';
+  const extra = document.getElementById('emg-extra').value;
+  const medList = meds.length ? meds.map(m=>`${m.name} ${m.dose}`).join(', ') : 'No registrados';
+  const prompt = `Genera una TARJETA DE EMERGENCIA médica para mostrar al personal de urgencias. Debe ser MUY BREVE, clara y rápida de leer.
+
+Situación: ${sym}
+Detalles: ${extra || 'Ninguno'}
+Medicamentos del paciente: ${medList}
+
+Formato:
+🚨 EMERGENCIA / EMERGENCY
+
+[Síntoma principal en español e inglés]
+[Lista de medicamentos que toma]
+[1-2 alertas importantes]
+[Necesita: lo que necesita urgente]
+
+Máximo 120 palabras. Bilingüe. Directo. Para leer en 10 segundos.`;
+
+  const el = document.getElementById('emg-result');
+  el.innerHTML = `<div class="emg-banner"><span class="spin">⟳</span> Generando tarjeta...</div>`;
+  fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ model: 'claude-sonnet-4-20250514', max_tokens: 500, messages: [{ role: 'user', content: prompt }] })
+  }).then(r=>r.json()).then(data => {
+    const text = data.content.map(b=>b.text||'').join('');
+    el.innerHTML = `<div class="emg-banner">
+      <div class="emg-title">🚨 Tarjeta de emergencia</div>
+      <div style="font-size:14px;line-height:1.8;color:var(--red);margin:10px 0;white-space:pre-wrap;">${text}</div>
+      <button class="btn btn-danger btn-sm" onclick="copyTxt('emg-txt')" style="width:100%;">📋 Copiar tarjeta</button>
+      <div id="emg-txt" style="display:none;">${text}</div>
+    </div>`;
+  }).catch(() => {
+    el.innerHTML = '<div class="emg-banner" style="color:var(--red);">Error. Intenta de nuevo.</div>';
+  });
+}
+
+function copyTxt(id) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  navigator.clipboard.writeText(el.textContent || el.innerText).then(() => {
+    alert('¡Copiado al portapapeles!');
+  });
+}
+</script>
+</body>
+</html>
